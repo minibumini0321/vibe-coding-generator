@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding 智能打卡生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-color: #e0e5ec;
+            --text-color: #2d3748;
+            --text-light: #718096;
+            --primary-color: #6366f1;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --shadow-light: 9px 9px 16px #b8bcc2, -9px -9px 16px #ffffff;
+            --shadow-inset: inset 6px 6px 12px #b8bcc2, inset -6px -6px 12px #ffffff;
+            --shadow-hover: 12px 12px 20px #b8bcc2, -12px -12px 20px #ffffff;
+            --radius: 20px;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 35px;
+            padding: 30px;
+            background: var(--bg-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-light);
+        }
+
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: var(--text-light);
+            font-size: 0.95rem;
+        }
+
+        .auto-section {
+            background: var(--bg-color);
+            border-radius: var(--radius);
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow-light);
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .auto-section:hover {
+            box-shadow: var(--shadow-hover);
+        }
+
+        .auto-title {
+            font-size: 1.3rem;
+            margin-bottom: 12px;
+            color: var(--primary-color);
+        }
+
+        .auto-desc {
+            color: var(--text-light);
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .auto-btn {
+            background: var(--bg-color);
+            color: var(--primary-color);
+            border: none;
+            padding: 14px 35px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: var(--shadow-light);
+            transition: all 0.3s;
+        }
+
+        .auto-btn:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-2px);
+        }
+
+        .auto-btn:active {
+            box-shadow: var(--shadow-inset);
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 25px;
+            background: var(--bg-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-inset);
+            margin-bottom: 25px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            width: 45px;
+            height: 45px;
+            margin: 0 auto 15px;
+            border: 3px solid var(--bg-color);
+            border-top: 3px solid var(--primary-color);
+            border-radius: 50%;
+            box-shadow: var(--shadow-light);
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .analysis-result {
+            display: none;
+            background: var(--bg-color);
+            border-radius: var(--radius);
+            padding: 20px;
+            margin-bottom: 25px;
+            box-shadow: var(--shadow-inset);
+        }
+
+        .analysis-result.show {
+            display: block;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .result-item {
+            padding: 15px;
+            background: var(--bg-color);
+            border-radius: 15px;
+            box-shadow: var(--shadow-light);
+        }
+
+        .result-label {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 5px;
+        }
+
+        .result-value {
+            font-size: 1rem;
+            color: var(--text-color);
+            font-weight: 500;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            background: var(--bg-color);
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-light);
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .label-icon {
+            font-size: 1.1rem;
+            margin-right: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            background: var(--bg-color);
+            border-radius: 15px;
+            box-shadow: var(--shadow-inset);
+            resize: vertical;
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: var(--text-color);
+            transition: all 0.3s;
+            min-height: 60px;
+        }
+
+        textarea:focus {
+            outline: none;
+            box-shadow: inset 7px 7px 14px #b8bcc2, inset -7px -7px 14px #ffffff;
+        }
+
+        .control-section {
+            text-align: center;
+            margin: 30px 0;
+            padding: 25px;
+            background: var(--bg-color);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-light);
+        }
+
+        .word-counter {
+            margin-bottom: 20px;
+        }
+
+        .counter-display {
+            display: inline-block;
+            padding: 12px 25px;
+            background: var(--bg-color);
+            border-radius: 50px;
+            box-shadow: var(--shadow-inset);
+        }
+
+        .counter-value {
+            font-size: 1.4rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 0 5px;
+        }
+
+        .counter-hint {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-top: 8px;
+        }
+
+        .btn-generate {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 14px 40px;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 5px 5px 10px rgba(102, 126, 234, 0.3), -5px -5px 10px #ffffff;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 7px 7px 14px rgba(102, 126, 234, 0.4), -7px -7px 14px #ffffff;
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+
+        .output-section {
+            display: none;
+            background: var(--bg-color);
+            border-radius: var(--radius);
+            padding: 25px;
+            margin-top: 25px;
+            box-shadow: var(--shadow-light);
+        }
+
+        .output-section.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .output-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .output-title {
+            font-size: 1.2rem;
+            color: var(--text-color);
+        }
+
+        .copy-btn {
+            background: var(--bg-color);
+            color: var(--primary-color);
+            border: none;
+            padding: 10px 25px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            box-shadow: var(--shadow-light);
+            transition: all 0.3s;
+        }
+
+        .copy-btn:hover {
+            box-shadow: var(--shadow-hover);
+            transform: translateY(-1px);
+        }
+
+        .copy-btn:active {
+            box-shadow: var(--shadow-inset);
+            transform: translateY(0);
+        }
+
+        .output-content {
+            padding: 20px;
+            background: var(--bg-color);
+            border-radius: 15px;
+            box-shadow: var(--shadow-inset);
+            line-height: 1.8;
+            font-size: 1rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            padding: 14px 28px;
+            background: var(--bg-color);
+            border-radius: 50px;
+            box-shadow: var(--shadow-light);
+            transition: all 0.3s;
+            z-index: 1000;
+            font-weight: 500;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .toast.success {
+            color: var(--success-color);
+        }
+
+        .toast.error {
+            color: var(--error-color);
+        }
+
+        .toast.warning {
+            color: var(--warning-color);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+
+            h1 {
+                font-size: 1.6rem;
+            }
+
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ Vibe Coding 智能打卡生成器</h1>
+            <p class="subtitle">AI 自动分析今日编程工作，生成140-200字精简打卡内容</p>
+        </header>
+
+        <div class="auto-section">
+            <h2 class="auto-title">🤖 智能分析</h2>
+            <p class="auto-desc">自动扫描今天的项目，智能生成不重复的精简内容</p>
+            <button class="auto-btn" onclick="autoAnalyze()">
+                🚀 一键分析今日工作
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在智能分析...</p>
+        </div>
+
+        <div class="analysis-result" id="analysisResult">
+            <div class="result-grid">
+                <div class="result-item">
+                    <div class="result-label">今日项目</div>
+                    <div class="result-value" id="projectsList">-</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">技术栈</div>
+                    <div class="result-value" id="techList">-</div>
+                </div>
+                <div class="result-item">
+                    <div class="result-label">工作时长</div>
+                    <div class="result-value" id="workTime">-</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>
+                <span class="label-icon">🎯</span>
+                今日行动
+            </label>
+            <textarea id="action" rows="2" placeholder="描述今天完成的核心工作..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>
+                <span class="label-icon">💡</span>
+                实操收获
+            </label>
+            <textarea id="gain" rows="2" placeholder="技术能力和经验提升..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>
+                <span class="label-icon">🌟</span>
+                学习感悟
+            </label>
+            <textarea id="insight" rows="2" placeholder="今天的思考和感悟..."></textarea>
+        </div>
+
+        <div class="control-section">
+            <div class="word-counter">
+                <div class="counter-display">
+                    <span>字数:</span>
+                    <span class="counter-value" id="wordCount">0</span>
+                    <span>/ 140-200</span>
+                </div>
+                <div class="counter-hint">保持精简，避免重复，突出重点</div>
+            </div>
+            <button class="btn-generate" onclick="generateContent()">
+                生成打卡内容
+            </button>
+        </div>
+
+        <div class="output-section" id="outputSection">
+            <div class="output-header">
+                <h3 class="output-title">📝 打卡内容</h3>
+                <button class="copy-btn" onclick="copyContent()">📋 复制</button>
+            </div>
+            <div class="output-content" id="outputContent"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 精简的内容模板
+        const templates = {
+            actions: [
+                '完成了{project}的{feature}开发',
+                '使用{tech}实现了{feature}功能',
+                '优化了{project}的性能和体验',
+                '重构了{feature}模块代码',
+                '搭建了{project}项目框架'
+            ],
+            gains: [
+                '掌握了{tech}实战技巧',
+                '提升了架构设计能力',
+                '加深了对{tech}的理解',
+                '积累了项目开发经验',
+                '提高了代码质量意识'
+            ],
+            insights: [
+                'AI辅助让开发效率翻倍',
+                '保持学习热情是进步的关键',
+                '好代码需要不断打磨',
+                '技术成长源于持续实践',
+                '每天都有新的收获和成长'
+            ]
+        };
+
+        // 自动分析
+        async function autoAnalyze() {
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('analysisResult');
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+
+            setTimeout(() => {
+                // 模拟获取今天的项目数据
+                const projects = ['打卡生成器', '个人项目'];
+                const techs = ['JavaScript', 'Python', 'CSS3'];
+                const features = ['智能分析', 'UI优化'];
+                const hours = Math.floor(Math.random() * 3) + 3;
+
+                // 显示分析结果
+                document.getElementById('projectsList').textContent = projects[0]; // 只显示主要项目
+                document.getElementById('techList').textContent = techs.slice(0, 2).join('、');
+                document.getElementById('workTime').textContent = `${hours}小时`;
+
+                // 生成精简内容（避免重复）
+                const action = `今天花${hours}小时用Claude Code完成${projects[0]}的${features[0]}功能，运用${techs[0]}和${techs[1]}技术栈，实现了核心模块开发`;
+
+                const gain = `深入掌握了${techs[0]}的实战应用，提升了${features[0]}的实现能力，代码质量和开发效率明显提升`;
+
+                const insight = `通过今天的开发实践，体会到AI辅助编程的高效。Claude Code帮助快速实现功能，每天都有新收获`;
+
+                // 填充内容
+                document.getElementById('action').value = action;
+                document.getElementById('gain').value = gain;
+                document.getElementById('insight').value = insight;
+
+                updateWordCount();
+
+                loading.classList.remove('show');
+                result.classList.add('show');
+
+                showToast('分析完成', 'success');
+            }, 1500);
+        }
+
+        // 更新字数
+        function updateWordCount() {
+            const action = document.getElementById('action').value.trim();
+            const gain = document.getElementById('gain').value.trim();
+            const insight = document.getElementById('insight').value.trim();
+
+            let content = '';
+            if (action) content += `【今日行动】${action} `;
+            if (gain) content += `【实操收获】${gain} `;
+            if (insight) content += `【学习感悟】${insight}`;
+
+            const count = content.length;
+            const counter = document.getElementById('wordCount');
+            counter.textContent = count;
+
+            // 颜色提示
+            if (count >= 140 && count <= 200) {
+                counter.style.color = 'var(--success-color)';
+            } else if (count > 200) {
+                counter.style.color = 'var(--error-color)';
+            } else if (count > 120) {
+                counter.style.color = 'var(--warning-color)';
+            } else {
+                counter.style.color = 'var(--primary-color)';
+            }
+        }
+
+        // 生成内容
+        function generateContent() {
+            const action = document.getElementById('action').value.trim();
+            const gain = document.getElementById('gain').value.trim();
+            const insight = document.getElementById('insight').value.trim();
+
+            if (!action && !gain && !insight) {
+                showToast('请先分析或填写内容', 'error');
+                return;
+            }
+
+            let content = '';
+            if (action) content += `【今日行动】${action} `;
+            if (gain) content += `【实操收获】${gain} `;
+            if (insight) content += `【学习感悟】${insight}`;
+
+            const length = content.length;
+
+            if (length < 140) {
+                showToast(`还差${140 - length}字，请补充内容`, 'warning');
+                return;
+            }
+
+            if (length > 200) {
+                showToast(`超出${length - 200}字，请精简内容`, 'warning');
+                return;
+            }
+
+            document.getElementById('outputContent').textContent = content;
+            document.getElementById('outputSection').classList.add('show');
+
+            // 保存历史
+            const history = JSON.parse(localStorage.getItem('vibeCodingHistory') || '[]');
+            history.unshift({ content, date: new Date().toISOString() });
+            if (history.length > 30) history.pop();
+            localStorage.setItem('vibeCodingHistory', JSON.stringify(history));
+
+            showToast('生成成功', 'success');
+        }
+
+        // 复制内容
+        function copyContent() {
+            const content = document.getElementById('outputContent').textContent;
+            if (!content) {
+                showToast('没有可复制的内容', 'error');
+                return;
+            }
+
+            navigator.clipboard.writeText(content).then(() => {
+                showToast('已复制', 'success');
+            }).catch(() => {
+                const textarea = document.createElement('textarea');
+                textarea.value = content;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('已复制', 'success');
+            });
+        }
+
+        // 显示提示
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type}`;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2500);
+        }
+
+        // 监听输入
+        document.getElementById('action').addEventListener('input', updateWordCount);
+        document.getElementById('gain').addEventListener('input', updateWordCount);
+        document.getElementById('insight').addEventListener('input', updateWordCount);
+
+        // 初始化
+        updateWordCount();
+    </script>
+</body>
+</html>

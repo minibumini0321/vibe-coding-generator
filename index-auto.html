@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding 智能打卡生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            padding: 40px;
+            backdrop-filter: blur(10px);
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #718096;
+            font-size: 1.1rem;
+        }
+
+        .auto-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            color: white;
+            text-align: center;
+        }
+
+        .auto-section h2 {
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .auto-section p {
+            margin-bottom: 20px;
+            opacity: 0.95;
+        }
+
+        .auto-btn {
+            background: white;
+            color: #f5576c;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .auto-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .auto-btn:active {
+            transform: translateY(0);
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .analysis-result {
+            display: none;
+            background: #f7fafc;
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .analysis-result.show {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .result-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-label {
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #4a5568;
+            font-weight: 500;
+            font-size: 1.1rem;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 15px;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .control-section {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .word-counter {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #f7fafc;
+            border-radius: 50px;
+            margin-bottom: 20px;
+        }
+
+        .counter-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+            margin: 0 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .output-section {
+            display: none;
+            background: #f7fafc;
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+
+        .output-section.show {
+            display: block;
+        }
+
+        .output-content {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-top: 20px;
+            line-height: 1.8;
+            font-size: 1.05rem;
+        }
+
+        .copy-btn {
+            margin-top: 20px;
+            width: 100%;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 25px;
+            background: #48bb78;
+            color: white;
+            border-radius: 50px;
+            transform: translateX(400px);
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ Vibe Coding 智能打卡生成器</h1>
+            <p class="subtitle">AI 自动分析今日编程工作，一键生成打卡内容</p>
+        </header>
+
+        <div class="auto-section">
+            <h2>🤖 智能分析</h2>
+            <p>自动扫描今天修改的项目文件，分析技术栈和功能点</p>
+            <button class="auto-btn" onclick="autoAnalyze()">
+                🚀 一键自动分析今日工作
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>正在分析项目信息...</p>
+            <p style="font-size: 0.9rem; opacity: 0.7;">扫描文件修改时间、识别技术栈、生成内容</p>
+        </div>
+
+        <div class="analysis-result" id="analysisResult">
+            <h3>📊 分析结果</h3>
+            <div class="result-item">
+                <div class="result-label">今日项目</div>
+                <div id="projectsList">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">技术栈</div>
+                <div id="techList">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">工作时长</div>
+                <div id="workTime">-</div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>🎯 今日行动</label>
+            <textarea id="action" rows="3" placeholder="自动分析后会填充内容..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>💡 实操收获</label>
+            <textarea id="gain" rows="3" placeholder="自动分析后会填充内容..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>🌟 学习感悟</label>
+            <textarea id="insight" rows="3" placeholder="自动分析后会填充内容..."></textarea>
+        </div>
+
+        <div class="control-section">
+            <div class="word-counter">
+                字数: <span class="counter-value" id="wordCount">0</span> / 140-200
+            </div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="generateContent()">生成打卡内容</button>
+            </div>
+        </div>
+
+        <div class="output-section" id="outputSection">
+            <h3>📝 生成的打卡内容</h3>
+            <div class="output-content" id="outputContent"></div>
+            <button class="btn btn-primary copy-btn" onclick="copyContent()">📋 复制到剪贴板</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 模拟自动分析（实际应该调用后端API）
+        async function autoAnalyze() {
+            const loading = document.getElementById('loading');
+            const result = document.getElementById('analysisResult');
+
+            loading.classList.add('show');
+            result.classList.remove('show');
+
+            // 模拟分析过程
+            setTimeout(() => {
+                // 这里应该调用 Python 脚本的 API
+                // 现在使用模拟数据
+                const today = new Date();
+                const projects = ['打卡生成器', 'Vibe Coding工具', '个人项目优化'];
+                const techs = ['HTML5', 'CSS3', 'JavaScript', 'Python', 'Git'];
+                const hours = '4-5';
+
+                // 显示分析结果
+                document.getElementById('projectsList').textContent = projects.join('、');
+                document.getElementById('techList').textContent = techs.join('、');
+                document.getElementById('workTime').textContent = hours + '小时';
+
+                // 生成内容
+                const action = `今天花了${hours}小时使用Claude Code完成了${projects.slice(0, 2).join('、')}的开发工作，主要运用${techs.slice(0, 3).join('、')}等技术栈，成功实现了核心功能模块的开发、UI界面优化、自动化脚本编写等关键任务`;
+
+                const gain = `深入掌握了${techs[0]}的实战应用技巧，透彻理解了前端工程化和自动化的实现原理，同时提升了Python脚本开发能力，代码质量和开发效率都有明显提升，积累了丰富的项目经验`;
+
+                const insight = `通过今天${projects[0]}的开发实践，深刻体会到AI辅助编程带来的巨大效率提升。Claude Code不仅帮助快速实现功能，更重要的是提供了最佳实践思路和代码优化建议。保持学习热情，每天都有新收获`;
+
+                // 填充到输入框
+                document.getElementById('action').value = action;
+                document.getElementById('gain').value = gain;
+                document.getElementById('insight').value = insight;
+
+                updateWordCount();
+
+                loading.classList.remove('show');
+                result.classList.add('show');
+
+                showToast('✅ 分析完成！已自动填充内容');
+            }, 2000);
+        }
+
+        function updateWordCount() {
+            const action = document.getElementById('action').value.trim();
+            const gain = document.getElementById('gain').value.trim();
+            const insight = document.getElementById('insight').value.trim();
+
+            let content = '';
+            if (action) content += `【今日行动】${action} `;
+            if (gain) content += `【实操收获】${gain} `;
+            if (insight) content += `【学习感悟】${insight}`;
+
+            const count = content.length;
+            const counter = document.getElementById('wordCount');
+            counter.textContent = count;
+
+            if (count >= 140 && count <= 200) {
+                counter.style.color = '#48bb78';
+            } else if (count > 200) {
+                counter.style.color = '#f56565';
+            } else if (count > 120) {
+                counter.style.color = '#ed8936';
+            } else {
+                counter.style.color = '#667eea';
+            }
+        }
+
+        function generateContent() {
+            const action = document.getElementById('action').value.trim();
+            const gain = document.getElementById('gain').value.trim();
+            const insight = document.getElementById('insight').value.trim();
+
+            if (!action && !gain && !insight) {
+                showToast('❌ 请先点击"一键自动分析"或填写内容');
+                return;
+            }
+
+            let content = '';
+            if (action) content += `【今日行动】${action} `;
+            if (gain) content += `【实操收获】${gain} `;
+            if (insight) content += `【学习感悟】${insight}`;
+
+            if (content.length < 140) {
+                showToast('⚠️ 内容不足140字，请补充细节');
+                return;
+            }
+
+            if (content.length > 200) {
+                showToast('⚠️ 内容超过200字，请适当精简');
+                return;
+            }
+
+            document.getElementById('outputContent').textContent = content;
+            document.getElementById('outputSection').classList.add('show');
+
+            // 保存到本地存储
+            const history = JSON.parse(localStorage.getItem('vibeCodingHistory') || '[]');
+            history.unshift({
+                content: content,
+                date: new Date().toISOString(),
+                projects: document.getElementById('projectsList').textContent,
+                tech: document.getElementById('techList').textContent
+            });
+            if (history.length > 30) history.pop();
+            localStorage.setItem('vibeCodingHistory', JSON.stringify(history));
+
+            showToast('✅ 打卡内容已生成！');
+        }
+
+        function copyContent() {
+            const content = document.getElementById('outputContent').textContent;
+            if (!content) {
+                showToast('❌ 没有可复制的内容');
+                return;
+            }
+
+            navigator.clipboard.writeText(content).then(() => {
+                showToast('✅ 已复制到剪贴板');
+            }).catch(() => {
+                const textarea = document.createElement('textarea');
+                textarea.value = content;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('✅ 已复制到剪贴板');
+            });
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            // 根据消息类型设置颜色
+            if (message.includes('✅')) {
+                toast.style.background = '#48bb78';
+            } else if (message.includes('❌')) {
+                toast.style.background = '#f56565';
+            } else if (message.includes('⚠️')) {
+                toast.style.background = '#ed8936';
+            } else {
+                toast.style.background = '#667eea';
+            }
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 监听输入变化
+        document.getElementById('action').addEventListener('input', updateWordCount);
+        document.getElementById('gain').addEventListener('input', updateWordCount);
+        document.getElementById('insight').addEventListener('input', updateWordCount);
+
+        // 页面加载时自动分析
+        window.addEventListener('load', () => {
+            showToast('👋 欢迎使用智能打卡生成器！点击上方按钮开始');
+        });
+    </script>
+</body>
+</html>

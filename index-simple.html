@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe Coding 打卡生成器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', sans-serif;
+            background: #e8eaf6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 25px;
+            background: #e8eaf6;
+            border-radius: 20px;
+            box-shadow: 6px 6px 12px #c5c7d0, -6px -6px 12px #ffffff;
+        }
+
+        h1 {
+            color: #5e35b1;
+            margin-bottom: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+            padding: 20px;
+            background: #e8eaf6;
+            border-radius: 20px;
+            box-shadow: 6px 6px 12px #c5c7d0, -6px -6px 12px #ffffff;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            background: #e8eaf6;
+            border-radius: 12px;
+            box-shadow: inset 4px 4px 8px #c5c7d0, inset -4px -4px 8px #ffffff;
+            resize: vertical;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        textarea:focus {
+            outline: none;
+        }
+
+        .control-section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #e8eaf6;
+            border-radius: 20px;
+            box-shadow: 6px 6px 12px #c5c7d0, -6px -6px 12px #ffffff;
+        }
+
+        .word-counter {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .counter-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #5e35b1;
+            margin: 0 5px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            background: #e8eaf6;
+            box-shadow: 6px 6px 12px #c5c7d0, -6px -6px 12px #ffffff;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:active {
+            transform: translateY(0);
+            box-shadow: inset 4px 4px 8px #c5c7d0, inset -4px -4px 8px #ffffff;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #7e57c2, #5e35b1);
+            color: white;
+        }
+
+        .output-section {
+            display: none;
+            padding: 20px;
+            background: #e8eaf6;
+            border-radius: 20px;
+            box-shadow: 6px 6px 12px #c5c7d0, -6px -6px 12px #ffffff;
+            margin-bottom: 20px;
+        }
+
+        .output-section.show {
+            display: block;
+        }
+
+        .output-content {
+            padding: 15px;
+            background: #e8eaf6;
+            border-radius: 12px;
+            box-shadow: inset 4px 4px 8px #c5c7d0, inset -4px -4px 8px #ffffff;
+            white-space: pre-wrap;
+            line-height: 1.8;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 25px;
+            background: #5e35b1;
+            color: white;
+            border-radius: 12px;
+            transform: translateX(400px);
+            transition: all 0.3s;
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ Vibe Coding 打卡生成器</h1>
+            <p>记录每日编程成长轨迹 (140-200字)</p>
+        </header>
+
+        <div class="input-group">
+            <label>📝 今日任务（可选，粘贴你的实际工作内容）</label>
+            <textarea id="taskInput" rows="4" placeholder="例如：
+- 创建了打卡生成器项目
+- 实现新拟物主义UI设计
+- 添加本地存储功能"></textarea>
+            <button onclick="analyzeTasks()" style="margin-top: 10px; width: 100%;">🔍 分析并生成内容</button>
+        </div>
+
+        <div class="input-group">
+            <label>🎯 今日行动</label>
+            <textarea id="action" rows="3" placeholder="描述今天完成的项目或任务..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>💡 实操收获</label>
+            <textarea id="gain" rows="3" placeholder="记录实际操作中的技术收获..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>🌟 学习感悟</label>
+            <textarea id="insight" rows="3" placeholder="分享今天的学习心得与感悟..."></textarea>
+        </div>
+
+        <div class="control-section">
+            <div class="word-counter">
+                字数统计: <span class="counter-value" id="wordCount">0</span> / 140-200
+            </div>
+            <div class="button-group">
+                <button onclick="generateTemplate()">🎲 随机模板</button>
+                <button class="btn-primary" onclick="generateContent()">✍️ 生成打卡</button>
+            </div>
+        </div>
+
+        <div class="output-section" id="outputSection">
+            <h3>生成内容</h3>
+            <div class="output-content" id="outputContent"></div>
+            <button onclick="copyContent()" style="margin-top: 15px; width: 100%;">📋 复制内容</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // 更新字数统计
+        function updateWordCount() {
+            const action = document.getElementById('action').value.trim();
+            const gain = document.getElementById('gain').value.trim();
+            const insight = document.getElementById('insight').value.trim();
+
+            let content = '';
+            if (action) content += `【今日行动】${action} `;
+            if (gain) content += `【实操收获】${gain} `;
+            if (insight) content += `【学习感悟】${insight}`;
+
+            document.getElementById('wordCount').textContent = content.length;
+
+            // 更新颜色
+            const el = document.getElementById('wordCount');
+            if (content.length >= 140 && content.length <= 200) {
+                el.style.color = '#4caf50';
+            } else if (content.length > 200) {
+                el.style.color = '#f44336';
+            } else if (content.length > 120) {
+                el.style.color = '#ff9800';
+            } else {
+                el.style.color = '#5e35b1';
+            }
+        }
+
+        // 分析任务
+        function analyzeTasks() {
+            const taskText = document.getElementById('taskInput').value.trim();
+            if (!taskText) {
+                showToast('请先输入今日任务');
+                return;
+            }
+
+            // 简单的关键词提取
+            const techs = [];
+            const techKeywords = ['html', 'css', 'javascript', 'js', 'react', 'vue', 'node', 'python', 'java', 'typescript', 'cloudflare', 'git'];
+            const lowerText = taskText.toLowerCase();
+
+            techKeywords.forEach(tech => {
+                if (lowerText.includes(tech)) {
+                    techs.push(tech.toUpperCase());
+                }
+            });
+
+            if (techs.length === 0) techs.push('前端技术');
+
+            // 生成内容
+            const actionText = `今天花了4小时使用Claude Code完成了项目开发，主要运用${techs.slice(0, 2).join('、')}等技术栈，成功实现了核心功能模块的开发和优化`;
+            const gainText = `深入掌握了${techs[0]}的实战应用技巧，理解了项目架构设计原理，同时提升了代码质量，开发效率和调试能力都有明显提升，为后续开发积累了宝贵经验`;
+            const insightText = `通过今天的开发实践，深刻体会到AI辅助编程带来的效率提升。Claude Code不仅帮助快速实现功能，更重要的是提供了最佳实践思路。保持学习热情，每天都有新收获`;
+
+            document.getElementById('action').value = actionText;
+            document.getElementById('gain').value = gainText;
+            document.getElementById('insight').value = insightText;
+
+            updateWordCount();
+            showToast('已根据任务生成内容');
+        }
+
+        // 生成随机模板
+        function generateTemplate() {
+            const templates = [
+                {
+                    action: '今天花了5小时使用Claude Code完成了个人博客系统的开发工作，主要运用React、Next.js等技术栈，成功实现了文章管理、评论系统、标签分类等核心功能模块',
+                    gain: '深入掌握了React Hooks的实战应用技巧，透彻理解了服务端渲染的实现原理，同时提升了TypeScript的熟练度，代码质量和开发效率都有明显提升',
+                    insight: '通过今天的开发实践，深刻体会到组件化思维的重要性。合理的架构设计能让代码更易维护，AI辅助编程让开发效率翻倍。保持学习热情，技术之路永无止境'
+                },
+                {
+                    action: '今天投入4小时使用Claude Code开发了待办事项管理应用，采用Vue3、TypeScript技术方案，完成了任务创建、拖拽排序、数据持久化等核心功能的实现',
+                    gain: '熟练掌握了Vue3组合式API的使用方法，理解了响应式原理和生命周期管理，学会了拖拽API的实际应用，前端交互能力得到显著提升，积累了项目实战经验',
+                    insight: '编程是不断探索的过程，每个bug都是成长的机会。今天调试拖拽功能的经历让我对事件处理有了更深认识。与AI结对编程效率很高，节省了大量查阅文档的时间'
+                }
+            ];
+
+            const template = templates[Math.floor(Math.random() * templates.length)];
+            document.getElementById('action').value = template.action;
+            document.getElementById('gain').value = template.gain;
+            document.getElementById('insight').value = template.insight;
+
+            updateWordCount();
+            showToast('已生成随机模板');
+        }
+
+        // 生成打卡内容
+        function generateContent() {
+            const action = document.getElementById('action').value.trim();
+            const gain = document.getElementById('gain').value.trim();
+            const insight = document.getElementById('insight').value.trim();
+
+            if (!action && !gain && !insight) {
+                showToast('请至少填写一项内容');
+                return;
+            }
+
+            let content = '';
+            if (action) content += `【今日行动】${action} `;
+            if (gain) content += `【实操收获】${gain} `;
+            if (insight) content += `【学习感悟】${insight}`;
+
+            if (content.length < 140) {
+                showToast('内容不足140字，请补充更多细节');
+                return;
+            }
+
+            if (content.length > 200) {
+                showToast('内容超过200字，请适当精简');
+                return;
+            }
+
+            document.getElementById('outputContent').textContent = content;
+            document.getElementById('outputSection').classList.add('show');
+
+            // 保存到历史
+            const history = JSON.parse(localStorage.getItem('vibeCodingHistory') || '[]');
+            history.unshift({ content, date: new Date().toISOString() });
+            if (history.length > 30) history.pop();
+            localStorage.setItem('vibeCodingHistory', JSON.stringify(history));
+
+            showToast('打卡内容已生成');
+        }
+
+        // 复制内容
+        function copyContent() {
+            const content = document.getElementById('outputContent').textContent;
+            if (!content) {
+                showToast('没有可复制的内容');
+                return;
+            }
+
+            navigator.clipboard.writeText(content).then(() => {
+                showToast('已复制到剪贴板');
+            }).catch(() => {
+                // 降级方案
+                const textarea = document.createElement('textarea');
+                textarea.value = content;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                showToast('已复制到剪贴板');
+            });
+        }
+
+        // 显示提示
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        // 监听输入变化
+        document.getElementById('action').addEventListener('input', updateWordCount);
+        document.getElementById('gain').addEventListener('input', updateWordCount);
+        document.getElementById('insight').addEventListener('input', updateWordCount);
+
+        // 初始化
+        updateWordCount();
+    </script>
+</body>
+</html>
